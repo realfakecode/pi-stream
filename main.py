@@ -117,6 +117,7 @@ class State:
     cwd: str = ""
     model: str = ""
     provider: str = ""
+    session: int = 0
     turn: int = 0
     turn_started_at: float = 0.0
     finished: bool = False
@@ -199,7 +200,7 @@ class Viewer:
         if s.provider:
             top_title += f"  [dim]via[/] [cyan]{s.provider}[/]"
         bottom_title = (
-            f"[bold]activity[/]  [dim]|[/]  turn [b]{s.turn}[/]"
+            f"[bold]session {s.session}[/]  [dim]|[/]  turn [b]{s.turn}[/]"
             + (
                 f"  [dim]|[/]  {time.strftime('%H:%M', time.localtime(s.turn_started_at))}"
                 if s.turn_started_at
@@ -261,6 +262,12 @@ class Viewer:
 
     def _on_session(self, e: dict) -> None:
         s = self.state
+        # A new session begins: scope the turn counter and status flags to it
+        # so they reflect the current session rather than a running total.
+        s.session += 1
+        s.turn = 0
+        s.turn_started_at = 0.0
+        s.finished = False
         s.cwd = e.get("cwd", "") or s.cwd
         s.model = e.get("model", "") or s.model
         s.provider = e.get("provider", "") or s.provider
