@@ -118,7 +118,7 @@ class State:
     model: str = ""
     provider: str = ""
     turn: int = 0
-    turn_active: bool = False
+    turn_started_at: float = 0.0
     finished: bool = False
 
     # ---- log mutation ----------------------------------------------------- #
@@ -200,8 +200,12 @@ class Viewer:
             top_title += f"  [dim]via[/] [cyan]{s.provider}[/]"
         bottom_title = (
             f"[bold]activity[/]  [dim]|[/]  turn [b]{s.turn}[/]"
-            f"{' [yellow]\u2026[/]' if s.turn_active else ''}"
-            + (f"  [dim]|[/]  [green]done[/]" if s.finished else "")
+            + (
+                f"  [dim]|[/]  {time.strftime('%H:%M', time.localtime(s.turn_started_at))}"
+                if s.turn_started_at
+                else ""
+            )
+            + ("  [dim]|[/]  [green]done[/]" if s.finished else "")
         )
         layout["top"].update(
             Panel(
@@ -274,11 +278,10 @@ class Viewer:
     def _on_turn_start(self, e: dict) -> None:
         s = self.state
         s.turn += 1
-        s.turn_active = True
+        s.turn_started_at = time.time()
 
     def _on_turn_end(self, e: dict) -> None:
         s = self.state
-        s.turn_active = False
         # Fallback for tool results if tool_execution_* events weren't emitted.
         for tr in e.get("toolResults", []) or []:
             tcid = tr.get("toolCallId", "")
